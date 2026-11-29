@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1218" media="(prefers-color-scheme: dark)">
+<title>PPG Clip</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9; --card: #ffffff; --ink: #14181f; --ink2: #5b6472; --line: #e3e6eb; --grid: #eceef2;
+  --accent: #2563eb; --accent-ink: #ffffff; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --good-bg: #e8f5ec; --warn-bg: #fdf3e3; --bad-bg: #fdecec; --info-bg: #eaf1fe;
+  --s1: #257de0; --s2: #f47230;            /* SBP, DBP (validated categorical pair) */
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1218; --card: #181c24; --ink: #e9ecf1; --ink2: #9aa3b2; --line: #2a303b; --grid: #232833;
+    --accent: #5b8cff; --accent-ink: #0b0e14; --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    --good-bg: #13261b; --warn-bg: #2a2212; --bad-bg: #2c1616; --info-bg: #172238;
+    --s1: #338ced; --s2: #e76624;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1218; --card: #181c24; --ink: #e9ecf1; --ink2: #9aa3b2; --line: #2a303b; --grid: #232833;
+  --accent: #5b8cff; --accent-ink: #0b0e14; --good: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  --good-bg: #13261b; --warn-bg: #2a2212; --bad-bg: #2c1616; --info-bg: #172238;
+  --s1: #338ced; --s2: #e76624;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent; }
+main { max-width: 560px; margin: 0 auto; padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); }
+header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); display: flex; align-items: center;
+  gap: 12px; max-width: 560px; margin: 0 auto; padding: 12px 16px 8px; }
+header.top .brand { flex: 1; min-width: 0; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.engine { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.engine.err { color: var(--bad); white-space: normal; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2);
+  margin: 22px 4px 8px; font-weight: 600; }
+.pill { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--line);
+  color: var(--ink2); border: 0; min-height: 32px; cursor: pointer; white-space: nowrap; }
+.pill.on { background: var(--good-bg); color: var(--good); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 10px; padding: 10px 14px; cursor: pointer; min-height: 44px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.small { min-height: 34px; padding: 5px 10px; font-size: 14px; }
+button.link { border: 0; background: none; color: var(--accent); padding: 4px 0; min-height: 32px; font-size: 14px; }
+button.danger { color: var(--bad); }
+button:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > * { flex: 1 1 auto; }
+.sub { color: var(--ink2); font-size: 14px; }
+.empty { color: var(--ink2); font-size: 14px; margin: 0; }
+.notice { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 12px; font-size: 14px; margin-bottom: 12px; }
+.verdict { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.verdict.good { background: var(--good-bg); color: var(--good); }
+.verdict.warn { background: var(--warn-bg); color: var(--warn); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.verdict.info { background: var(--info-bg); color: var(--ink); }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: start; }
+.tag.good { background: var(--good-bg); color: var(--good); }
+.tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); }
+.tag.wait { background: var(--line); color: var(--ink2); }
+.banner { background: var(--info-bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
+.banner + .banner { margin-top: -4px; }
+.banner .row { margin-top: 8px; }
+.banner .row button { flex: 0 1 auto; min-height: 38px; padding: 6px 14px; }
+
+/* clip */
+.cliprow { display: flex; gap: 12px; align-items: center; }
+.cliprow > div { flex: 1; min-width: 0; }
+.state { font-size: 17px; font-weight: 650; }
+.minis { display: flex; gap: 14px; margin-top: 8px; font-size: 13px; color: var(--ink2); flex-wrap: wrap; }
+.minis b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* latest */
+.lhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.when { font-weight: 600; }
+.bpgrid { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: end; margin-top: 10px; }
+.bpv { font-size: 44px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.bpv .sl { color: var(--ink2); font-weight: 400; margin: 0 2px; }
+.hrv { font-size: 30px; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.bpu { font-size: 13px; color: var(--ink2); }
+.hr .bpu { text-align: right; }
+.facts { margin-top: 8px; font-size: 14px; color: var(--ink2); }
+.facts b { color: var(--ink); font-weight: 600; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.actions button { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+
+/* charts */
+canvas { width: 100%; display: block; touch-action: pan-y; }
+#pwave { height: 170px; }
+#beat { width: 132px; height: 84px; flex: none; }
+.beatrow { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.seg { display: flex; gap: 0; margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { flex: 1; border: 0; border-radius: 0; min-height: 36px; font-size: 14px; padding: 4px; background: var(--card); color: var(--ink2); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--info-bg); color: var(--ink); font-weight: 600; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { min-height: 34px; padding: 4px 12px; font-size: 14px; border-radius: 999px; color: var(--ink2); }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.custom { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.custom input { min-width: 0; }
+.custom button { grid-column: 1 / -1; min-height: 38px; }
+.chartwrap { position: relative; margin-top: 10px; }
+#trend { height: 230px; }
+.tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; font-size: 13px; box-shadow: 0 4px 14px rgb(0 0 0 / .12); white-space: nowrap; }
+.tip b { font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin-top: 8px; align-items: center; }
+.legend svg { vertical-align: -2px; margin-right: 5px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink2); font-weight: 600; font-size: 12px; }
+
+/* lists */
+.item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; padding-top: 0; }
+.item .t { font-weight: 600; font-variant-numeric: tabular-nums; }
+.item .m { color: var(--ink2); font-size: 14px; font-variant-numeric: tabular-nums; }
+.item .acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+
+/* forms */
+label { font-size: 13px; color: var(--ink2); display: block; }
+input, select { font: inherit; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--ink); min-height: 42px; margin-top: 3px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid2 .wide { grid-column: 1 / -1; }
+.switch { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); margin-top: 14px; }
+.switch input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
+details summary { cursor: pointer; color: var(--ink2); font-size: 14px; padding: 4px 0; }
+details.more { margin-top: 18px; }
+.log { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink2); max-height: 160px;
+  overflow: auto; white-space: pre-wrap; margin-top: 8px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--ink2); } .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.what { font-size: 13px; color: var(--ink2); margin: 6px 0 0; }
+
+/* tabs */
+nav.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card);
+  border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+nav.tabbar button { flex: 1; max-width: 280px; border: 0; border-radius: 0; background: none; color: var(--ink2);
+  min-height: 60px; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+nav.tabbar button[aria-selected="true"] { color: var(--accent); font-weight: 600; }
+.badge { position: absolute; top: 6px; left: calc(50% + 8px); background: var(--bad); color: #fff; font-size: 11px;
+  min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; line-height: 18px; font-weight: 700; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); width: min(92vw, 380px); }
+dialog::backdrop { background: rgb(0 0 0 / .35); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>PPG Clip</h1><div id="engine" class="engine">Starting…</div></div>
+  <button id="conn" class="pill" type="button">not connected</button>
+</header>
+
+<main>
+<!-- ======================================================= READINGS TAB -->
+<section id="tab-readings" role="tabpanel" aria-labelledby="tabBtnR">
+  <div id="noble" class="notice" hidden></div>
+  <div id="bannersR"></div>
+
+  <div class="card">
+    <div class="cliprow">
+      <div><div id="state" class="state">Not connected</div>
+        <div id="stateSub" class="sub">Switch the clip on, then tap Connect and pick PPG-BP-xxxx.</div></div>
+      <button id="btnConnect" class="primary" type="button">Connect</button>
+      <button id="btnDisconnect" type="button" hidden>Disconnect</button>
+    </div>
+    <div class="minis"><span>clip pulse <b id="sHr">–</b></span><span>perfusion <b id="sPi">–</b></span>
+      <span>waiting on clip <b id="sQ">–</b></span>
+      <button id="btnMeasure" class="link" type="button" disabled style="margin-left:auto">Measure now</button></div>
+  </div>
+
+  <h2>Latest reading</h2>
+  <div id="latest" class="card"></div>
+
+  <h2>Processed waveform</h2>
+  <div class="card">
+    <div id="pwTitle" class="sub">The last good reading appears here.</div>
+    <canvas id="pwave" aria-label="Processed pulse waveform of the last good reading"></canvas>
+    <div class="seg" id="pwSeg">
+      <button type="button" data-s="0" aria-pressed="true">0–10 s</button>
+      <button type="button" data-s="10" aria-pressed="false">10–20 s</button>
+      <button type="button" data-s="20" aria-pressed="false">20–30 s</button>
+    </div>
+    <div class="beatrow"><canvas id="beat" aria-label="Average beat shape"></canvas><p id="pwInfo" class="sub" style="margin:0"></p></div>
+  </div>
+
+  <h2>Blood pressure over time</h2>
+  <div class="card">
+    <div class="chips" id="rangeChips">
+      <button type="button" data-r="1d">1 day</button><button type="button" data-r="3d">3 days</button>
+      <button type="button" data-r="1w">1 week</button><button type="button" data-r="1m">1 month</button>
+      <button type="button" data-r="custom">Custom</button>
+    </div>
+    <div id="custom" class="custom" hidden>
+      <label>From<input id="cFrom" type="datetime-local"></label>
+      <label>To<input id="cTo" type="datetime-local"></label>
+      <button id="cApply" type="button">Show this period</button>
+    </div>
+    <div class="chartwrap"><canvas id="trend" aria-label="Systolic and diastolic blood pressure over the chosen period"></canvas>
+      <div id="tip" class="tip" hidden></div></div>
+    <div class="legend">
+      <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--s1)" stroke-width="2.5"/><circle cx="11" cy="5" r="4" fill="var(--s1)"/></svg>Systolic</span>
+      <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--s2)" stroke-width="2.5"/><circle cx="11" cy="5" r="4" fill="var(--s2)"/></svg>Diastolic</span>
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--card)" stroke="var(--ink2)" stroke-width="2"/></svg>uncalibrated</span>
+      <span><svg width="14" height="14"><path d="M7 1.5 12.5 7 7 12.5 1.5 7Z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/></svg>cuff</span>
+    </div>
+    <p id="trendSum" class="sub" style="margin:8px 0 0"></p>
+    <details><summary>Show as a table</summary><div id="trendTable"></div></details>
+  </div>
+
+  <h2>Recent readings</h2>
+  <div id="recent" class="card"></div>
+
+  <details class="more"><summary>Clip controls and link details</summary>
+    <div class="card" style="margin-top:8px">
+      <div class="row"><button id="btnPause" type="button" disabled>Pause</button>
+        <button id="btnIdentify" type="button" disabled>Blink LED</button></div>
+      <div class="grid2" style="grid-template-columns:repeat(3,1fr);margin-top:12px">
+        <label>Sleep, s<input id="inSleep" type="number" min="10" max="3600" value="120"></label>
+        <label>Extra wait, s<input id="inSettle" type="number" min="0" max="120" value="0"></label>
+        <label>Reading, s<input id="inRead" type="number" min="30" max="60" value="30"></label>
+      </div>
+      <button id="btnSchedule" type="button" disabled style="margin-top:10px;width:100%">Apply schedule</button>
+      <p class="sub" style="margin:8px 0 0">The clip records as soon as the signal is steady (flat baseline
+        for 3 s). “Extra wait” only adds a minimum.</p>
+      <div id="info" class="log"></div><div id="log" class="log"></div>
+    </div>
+  </details>
+</section>
+
+<!-- ==================================================== CALIBRATION TAB -->
+<section id="tab-calibration" role="tabpanel" aria-labelledby="tabBtnC" hidden>
+  <div id="bannersC"></div>
+
+  <h2 style="margin-top:4px">Your details</h2>
+  <form id="profileForm" class="card" autocomplete="off">
+    <div class="grid2">
+      <label class="wide">Name<input id="pName" maxlength="40" placeholder="Used to label readings you share"></label>
+      <label>Age<input id="pAge" type="number" min="5" max="110" inputmode="numeric"></label>
+      <label>Sex<select id="pSex"><option value="">–</option><option value="M">Male</option><option value="F">Female</option></select></label>
+      <label>Height, cm<input id="pHeight" type="number" min="100" max="230" inputmode="decimal"></label>
+      <label>Weight, kg<input id="pWeight" type="number" min="25" max="250" step="0.1" inputmode="decimal"></label>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <button class="primary" type="submit" style="flex:0 1 auto">Save</button>
+      <span id="profMsg" class="sub"></span>
+    </div>
+    <p class="sub" style="margin:10px 0 0">The model needs age, sex, height and weight. They stay on this
+      phone, and reach your laptop only with readings you share.</p>
+  </form>
+
+  <h2>Cuff reading</h2>
+  <div id="cuffCard" class="card"></div>
+
+  <h2>Calibration readings</h2>
+  <div class="card">
+    <div id="calList"></div>
+    <div class="row" style="margin-top:12px"><button id="btnImport" type="button">Import from laptop</button></div>
+    <p class="sub" style="margin:8px 0 0">Imports the cuff readings in <code>ppg_personal.json</code> on your laptop
+      (made with <code>personalize --save</code>).</p>
+  </div>
+
+  <h2>Share with your laptop</h2>
+  <div id="shareCard" class="card">
+    <div class="grid2">
+      <label class="wide">Laptop address<input id="lapUrl" placeholder="http://192.168.43.20:8765" inputmode="url" autocapitalize="off" spellcheck="false"></label>
+      <label>Pairing code<input id="lapCode" inputmode="numeric" maxlength="6" placeholder="6 digits"></label>
+      <div style="display:flex;align-items:flex-end"><button id="btnLap" type="button" style="width:100%">Connect</button></div>
+    </div>
+    <div id="lapStatus" class="verdict info" hidden></div>
+    <label class="switch"><input id="autoShare" type="checkbox">Share automatically</label>
+    <p class="sub" style="margin:4px 0 0">Off: the app asks before anything is sent. On: readings go to the
+      laptop as soon as they are ready and the laptop is reachable. You can turn it off at any time.</p>
+    <details style="margin-top:10px"><summary>What is shared</summary>
+      <p class="what">For each reading: when it was taken; the clip's quality checks; about 30 pulse-shape
+        numbers; the average shape of one heartbeat (128 numbers); the blood-pressure estimate; your cuff
+        value, if you entered one; and your name, age, sex, height and weight. <b>The recorded waveform never
+        leaves the phone</b>, and the laptop refuses anything that looks like one.</p>
+      <p class="what">Each day, once it is over, three readings in a row are picked at random from that day's
+        good readings. Every cuff reading you enter is offered too.</p>
+    </details>
+    <div id="pending" style="margin-top:12px"></div>
+    <div id="history"></div>
+  </div>
+
+  <h2>Model</h2>
+  <div id="modelCard" class="card"></div>
+
+  <h2>This phone</h2>
+  <div class="card">
+    <p id="storage" class="sub" style="margin:0 0 10px"></p>
+    <div class="row"><button id="btnDeleteAll" type="button" class="danger">Delete all readings</button></div>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar" role="tablist">
+  <button id="tabBtnR" role="tab" type="button" data-tab="readings" aria-selected="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.5-6 4 13 3-9 1.5 2H22"/></svg>Readings</button>
+  <button id="tabBtnC" role="tab" type="button" data-tab="calibration" aria-selected="false">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Calibration
+    <span id="badge" class="badge" hidden></span></button>
+</nav>
+
+<dialog id="cuffDlg">
+  <form method="dialog">
+    <p style="margin-top:0"><b id="cuffDlgTitle">Edit cuff reading</b></p>
+    <div class="grid2">
+      <label>Systolic<input id="dSbp" type="number" min="60" max="260" required></label>
+      <label>Diastolic<input id="dDbp" type="number" min="30" max="160" required></label>
+      <label class="wide">Note (optional)<input id="dCond" maxlength="60" placeholder="e.g. at rest, after stairs"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+// ================================================================ protocol --
+// Mirrors device/ppg_ble_node/protocol.h -- change one, change both.
+const SERVICE = "8f1d0001-6b7e-4c1a-9e55-2a4c3b9d7e10";
+const STATUS  = "8f1d0002-6b7e-4c1a-9e55-2a4c3b9d7e10";
+const DATA    = "8f1d0003-6b7e-4c1a-9e55-2a4c3b9d7e10";
+const CONTROL = "8f1d0004-6b7e-4c1a-9e55-2a4c3b9d7e10";
+const INFO    = "8f1d0005-6b7e-4c1a-9e55-2a4c3b9d7e10";
+const MAGIC = 0x31475050, FORMAT_VERSION = 1, HEADER_LEN = 96, CHUNK_HDR = 6;
+const CMD = { measure: 1, schedule: 2, time: 3, ack: 4, resend: 5, pause: 6, resume: 7, clear: 8, identify: 9 };
+const FLAGS = ["no_finger", "clipped", "too_dark", "drift", "weak_pulse", "no_rhythm", "artifact", "not_settled", "fifo_lost"];
+const REASON = {
+  0: "Good reading.",
+  1: "No finger detected — slide the finger fully into the clip.",
+  2: "Samples were lost on the device — this reading cannot be used.",
+  3: "Sensor saturated — LED too bright or ambient light leaking.",
+  4: "Too little light returned — press the finger gently onto the sensor.",
+  5: "The contact never settled before the reading — keep the hand relaxed and still.",
+  6: "Signal still settling — wait for the contact to stabilise.",
+  7: "Motion artefact — keep still for the whole 30 s.",
+  8: "No regular pulse found — keep the hand still and relaxed.",
+  9: "Pulse too weak — warm the hand, press gently, shield from light.",
+  10: "Sensor saturated even at the lowest LED current — shield it from ambient light.",
+  11: "The sensor is not answering — check its wiring.",
+};
+const SEVERITY = r => r === 0 ? "good" : ([5, 6, 7, 8, 9].includes(r) ? "warn" : "bad");
+const HEADER = [ // name, type, offset   (protocol.h 'Off')
+  ["magic","u32",0],["version","u8",4],["header_len","u8",5],["flags","u16",6],["id","u32",8],
+  ["t_start","u32",12],["age_s","u32",16],["fs_out","f32",20],["fs_raw","f32",24],["n","u16",28],
+  ["n_ch","u8",30],["reason","u8",31],["red_scale","f32",32],["red_offset","f32",36],
+  ["ir_scale","f32",40],["ir_offset","f32",44],["dc_red","f32",48],["dc_ir","f32",52],
+  ["pi_ir","f32",56],["hr_bpm","f32",60],["periodicity","f32",64],["drift_pct_min","f32",68],
+  ["artifact_pct","f32",72],["clipped_ir","u16",76],["clipped_red","u16",78],["led_red","u8",80],
+  ["led_ir","u8",81],["settle_s","u16",82],["batt_mv","u16",84],["fifo_overflows","u16",86],["uptime_s","u32",88],
+];
+const CRC_TABLE = (() => { const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; }
+  return t; })();
+function crc32(bytes) { let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0; }
+
+function decodeBlob(bytes, receivedAt = Date.now() / 1000) {
+  if (bytes.length < HEADER_LEN + 4) throw new Error("too short");
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const get = { u8: o => dv.getUint8(o), u16: o => dv.getUint16(o, true), u32: o => dv.getUint32(o, true), f32: o => dv.getFloat32(o, true) };
+  const h = {};
+  for (const [k, t, o] of HEADER) h[k] = get[t](o);
+  if (h.magic !== MAGIC) throw new Error("not a reading");
+  if (h.version !== FORMAT_VERSION || h.header_len !== HEADER_LEN) throw new Error("unknown format " + h.version);
+  if (bytes.length !== HEADER_LEN + 4 * h.n + 4) throw new Error("bad length");
+  if (crc32(bytes.subarray(0, bytes.length - 4)) !== dv.getUint32(bytes.length - 4, true)) throw new Error("CRC mismatch");
+  const red = new Float64Array(h.n), ir = new Float64Array(h.n);
+  for (let i = 0; i < h.n; i++) {
+    red[i] = dv.getInt16(HEADER_LEN + 2 * i, true) * h.red_scale + h.red_offset;
+    ir[i] = dv.getInt16(HEADER_LEN + 2 * (h.n + i), true) * h.ir_scale + h.ir_offset;
+  }
+  h.red = red; h.ir = ir;
+  h.flag_names = FLAGS.filter((_, i) => h.flags & (1 << i));
+  h.reason_text = REASON[h.reason] || ("reason " + h.reason);
+  h.started_at = h.t_start || (receivedAt - h.age_s);
+  return h;
+}
+function decodeStatus(dv) {
+  if (dv.byteLength < 20) return null;
+  return { state: dv.getUint8(0), reason: dv.getUint8(1), next_s: dv.getUint16(2, true),
+    queue: dv.getUint8(4), flags: dv.getUint8(5), dc_ir: dv.getUint16(6, true) * 4,
+    phase_s: dv.getUint8(8), hr: dv.getUint8(9), pi: dv.getUint16(10, true) / 100,
+    last_id: dv.getUint32(12, true), batt_mv: dv.getUint16(16, true), fw: dv.getUint8(18) };
+}
+class Reassembler {
+  constructor() { this.reset(); }
+  reset() { this.rid = null; this.parts = []; this.total = 0; this.size = 0; }
+  feed(u8) {
+    if (u8.length < CHUNK_HDR) return null;
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const rid = dv.getUint16(0, true), idx = dv.getUint16(2, true), total = dv.getUint16(4, true);
+    if (idx === 0) { this.rid = rid; this.parts = []; this.total = total; this.size = 0; }
+    if (rid !== this.rid || idx !== this.parts.length || total !== this.total) { this.reset(); return null; }
+    const p = u8.slice(CHUNK_HDR); this.parts.push(p); this.size += p.length;
+    if (this.parts.length < this.total) return null;
+    const out = new Uint8Array(this.size); let o = 0;
+    for (const q of this.parts) { out.set(q, o); o += q.length; }
+    this.reset(); return out;
+  }
+}
+
+// ================================================================= helpers --
+const $ = id => document.getElementById(id);
+const DAY_MS = 86400e3, MODEL_MAX_AGE_DAYS = 90;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const fin = v => typeof v === "number" && isFinite(v);
+const r0 = v => fin(v) ? String(Math.round(v)) : "–";
+const num = v => { const x = parseFloat(v); return isFinite(x) ? x : null; };
+const tick = () => new Promise(ok => setTimeout(ok, 0));
+const nowS = () => Date.now() / 1000;
+function localIso(sec) { const d = new Date(sec * 1000);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+function dayKey(sec) { const d = new Date(sec * 1000); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+// minutes since 2000-01-01 on the local clock: the clock ppg_calib uses for calibration times
+function m2000(sec) { const d = new Date(sec * 1000);
+  return (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) - Date.UTC(2000, 0, 1)) / 60000; }
+function fromM2000(m) { const u = new Date(Date.UTC(2000, 0, 1) + m * 60000);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds()).getTime() / 1000; }
+const fmtTime = s => new Date(s * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const fmtDate = s => new Date(s * 1000).toLocaleDateString([], { day: "numeric", month: "short" });
+const fmtDateY = s => new Date(s * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+function fmtWhen(s) {
+  const k = dayKey(s), today = dayKey(nowS()), yest = dayKey(nowS() - 86400);
+  return (k === today ? "Today" : k === yest ? "Yesterday" : fmtDate(s)) + " " + fmtTime(s);
+}
+function dayLabel(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }); }
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function log(msg) { const el = $("log"); el.textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + el.textContent.slice(0, 6000); }
+async function sha12(buf) {
+  const h = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+}
+
+// ================================================================ storage --
+// reads: one record per clip reading (features and estimates; the waveform
+// only while it is needed). kv: small settings. shares: what was offered to
+// the laptop. big: the model.
+const DB = { db: null,
+  open() { return new Promise((ok, no) => {
+    const q = indexedDB.open("ppg-clip", 2);
+    q.onupgradeneeded = () => {
+      const db = q.result, tx = q.transaction;
+      for (const [n, k] of [["reads", "uid"], ["kv", "k"], ["shares", "sid"], ["big", "k"]])
+        if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: k });
+      if (db.objectStoreNames.contains("readings")) {      // version 1 of the app: whole readings
+        tx.objectStore("readings").getAll().onsuccess = ev => {
+          for (const r of ev.target.result) { const rec = fromV1(r); if (rec) tx.objectStore("reads").put(rec); }
+          db.deleteObjectStore("readings");
+        };
+      }
+    };
+    q.onsuccess = () => { this.db = q.result; ok(); }; q.onerror = () => no(q.error);
+  }); },
+  tx(store, mode, fn) { return new Promise((ok, no) => {
+    if (!this.db) return ok(undefined);
+    const t = this.db.transaction(store, mode), s = t.objectStore(store); let res;
+    const r = fn(s); if (r) r.onsuccess = () => { res = r.result; };
+    t.oncomplete = () => ok(res); t.onerror = () => no(t.error); t.onabort = () => no(t.error);
+  }); },
+  put(store, v) { return this.tx(store, "readwrite", s => s.put(v)); },
+  del(store, k) { return this.tx(store, "readwrite", s => s.delete(k)); },
+  get(store, k) { return this.tx(store, "readonly", s => s.get(k)); },
+  all(store) { return this.tx(store, "readonly", s => s.getAll()); },
+  clear(store) { return this.tx(store, "readwrite", s => s.clear()); },
+};
+function newRecord(h, fw) {
+  return { uid: `c${h.id}-${Math.round(h.started_at)}`, id: h.id, t_s: h.started_at, fw: fw || "",
+    clip: { hr: h.hr_bpm, pi: h.pi_ir, reason: h.reason, reason_text: h.reason_text || REASON[h.reason] || "",
+      flags: h.flags, flag_names: h.flag_names || [], drift: h.drift_pct_min, clipped_ir: h.clipped_ir,
+      settle_s: h.settle_s, fs_out: h.fs_out, fs_raw: h.fs_raw, n: h.n, led_red: h.led_red, led_ir: h.led_ir,
+      periodicity: h.periodicity, artifact_pct: h.artifact_pct },
+    raw: null, an: null, est: null, cuff: null };
+}
+function fromV1(r) {
+  if (!r || !r.ir || !r.started_at) return null;
+  const rec = newRecord(r, r.fw);
+  rec.raw = { red: Float64Array.from(r.red), ir: Float64Array.from(r.ir) };
+  if (r.cuff) rec.cuff = { sbp: r.cuff[0], dbp: r.cuff[1], cond: "", at: r.started_at, rev: 1 };
+  return rec;
+}
+async function kvSet(k, v) { app.kv[k] = v; await DB.put("kv", { k, v }); }
+
+// ================================================================== state --
+const app = { device: null, chars: {}, fw: "", reasm: new Reassembler(), status: null, statusAt: 0,
+  writes: Promise.resolve(), wantConnected: false, retry: 0,
+  reads: [], kv: {}, shares: [], tab: "readings", pwStart: 0,
+  lap: { state: "unset", msg: "", hello: null, info: null, busy: false },
+  modelOffer: null, bannerHidden: {}, sending: false, trendHit: null };
+const byUid = u => app.reads.find(r => r.uid === u);
+const sortReads = () => app.reads.sort((a, b) => b.t_s - a.t_s);
+// good = the clip's own check passed AND the analysis passed
+const isGood = r => !!(r && r.clip && r.clip.reason === 0 && r.an && r.an.ok);
+const lastGood = () => app.reads.find(isGood) || null;
+const profile = () => app.kv.profile || {};
+function demo() { const p = profile();
+  return { age: num(p.age), sex: p.sex || null, height_cm: num(p.height_cm), weight_kg: num(p.weight_kg) }; }
+const profileComplete = () => { const d = demo(); return d.age && d.sex && d.height_cm && d.weight_kg; };
+
+// ================================================================= engine --
+// Python in the page (Pyodide) runs the same ppg_calib / ppg_model code as the
+// laptop, through phone_bridge.py. Files sit next to index.html.
+const PYODIDE_VERSION = "314.0.7";
+const engine = { state: "off", py: null, br: null, ver: null, model: false, readyWaiters: [],
+  whenReady() { return this.state === "ready" ? Promise.resolve() :
+    this.state === "error" ? Promise.reject(new Error("the analysis could not load")) :
+    new Promise((ok, no) => this.readyWaiters.push([ok, no])); },
+  async start() {
+    if (this.state !== "off") return;
+    this.state = "loading";
+    try {
+      let base = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+      const o = new URLSearchParams(location.search).get("pyodide");      // local testing only
+      if (o && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(o)) base = o;
+      setEngine("Downloading the analysis (first time ≈ 30 MB, then cached)…");
+      await new Promise((ok, no) => { const s = document.createElement("script"); s.src = base + "pyodide.js";
+        s.onload = ok; s.onerror = () => no(new Error("could not download Python — check the internet connection")); document.head.appendChild(s); });
+      this.py = await loadPyodide({ indexURL: base });
+      setEngine("Loading numpy and scipy…");
+      await this.py.loadPackage(["numpy", "scipy"], { messageCallback: () => {} });
+      setEngine("Loading the analysis code…");
+      for (const f of ["ppg_calib.py", "ppg_model.py", "phone_bridge.py"]) {
+        const r = await fetch(f, { cache: "no-cache" });
+        if (!r.ok) throw new Error(`${f} is missing next to index.html`);
+        this.py.FS.writeFile(f, await r.text());
+      }
+      this.py.runPython("import os, sys\nif os.getcwd() not in sys.path: sys.path.insert(0, os.getcwd())");
+      this.br = this.py.pyimport("phone_bridge");
+      this.ver = JSON.parse(this.br.versions());
+      const stored = await DB.get("big", "model");
+      if (stored && stored.text) {
+        setEngine("Loading the model…");
+        try { this.loadModel(stored.text); } catch (e) { log("stored model: " + e.message); }
+      }
+      this.state = "ready";
+      this.readyWaiters.splice(0).forEach(([ok]) => ok());
+      setEngine();
+      enqueue(processAll);
+    } catch (e) {
+      this.state = "error";
+      this.readyWaiters.splice(0).forEach(([, no]) => no(e));
+      setEngine("Analysis unavailable: " + (e.message || e), true);
+    }
+  },
+  loadModel(text) { const info = JSON.parse(this.br.load_model(text)); this.model = true; return info; },
+  analyse(rec) {
+    const an = JSON.parse(this.br.analyse(JSON.stringify(Array.from(rec.raw.ir)), JSON.stringify(Array.from(rec.raw.red)),
+      rec.clip.fs_out, rec.clip.clipped_ir || 0, num(profile().height_cm) ?? undefined));
+    an.fv = this.ver.feature_version; an.sp = this.ver.signal_path; an.at = nowS();
+    return an;
+  },
+  predict(items, dm, anchors) { return JSON.parse(this.br.predict(JSON.stringify(items), JSON.stringify(dm), JSON.stringify(anchors))); },
+};
+function setEngine(msg, err) {
+  const el = $("engine");
+  if (!msg) {
+    msg = engine.state === "ready" ? (engine.model ? "Analysis ready" : "Analysis ready · no model yet (Calibration tab)") : "Starting…";
+  }
+  el.textContent = msg; el.className = "engine" + (err ? " err" : "");
+}
+let work = Promise.resolve();
+function enqueue(fn) { work = work.then(fn).catch(e => { log("error: " + (e.message || e)); console.error(e); }); return work; }
+
+// =============================================================== pipeline --
+async function processAll() {
+  if (engine.state !== "ready") return;
+  const todo = app.reads.filter(r => !r.an && r.raw).sort((a, b) => a.t_s - b.t_s);
+  for (const rec of todo) {
+    setEngine(`Analysing reading #${rec.id}…`);
+    await tick();
+    try { rec.an = engine.analyse(rec); }
+    catch (e) { rec.an = { ok: false, reason: "error", reason_text: "The analysis failed on this reading." }; log("analyse: " + (e.message || e)); }
+    await DB.put("reads", rec);
+  }
+  await applyRetention();
+  await refreshEstimates();
+  await pickDailySets();
+  setEngine();
+  renderAll();
+  autoShare();
+}
+
+// The waveform is kept only while needed: the last good reading (shown on
+// the Readings tab), the most recent reading, readings not analysed yet, and
+// cuff readings (so their features can be recomputed if the analysis changes).
+async function applyRetention() {
+  const good = lastGood(), latest = app.reads[0];
+  for (const r of app.reads) {
+    let dirty = false;
+    const keepRaw = !r.an || r === good || r === latest || !!r.cuff;
+    if (!keepRaw && r.raw) { r.raw = null; dirty = true; }
+    if (r !== good && r.an && r.an.trace) { r.an.trace = null; dirty = true; }
+    if (dirty) await DB.put("reads", r);
+  }
+}
+
+function anchors() {
+  const out = [];
+  for (const r of app.reads) if (r.cuff && isGood(r))
+    out.push({ uid: r.uid, t: m2000(r.t_s), bp: { sbp: r.cuff.sbp, dbp: r.cuff.dbp }, feats: r.an.feats, template: r.an.template });
+  for (const a of app.kv.laptop_anchors || [])
+    out.push({ uid: a.uid, t: a.t, bp: a.bp, feats: a.feats, template: a.template });
+  return out;
+}
+function estKey(anc) {
+  return [(app.kv.model_meta || {}).version || "", JSON.stringify(demo()),
+    anc.map(a => `${a.uid}:${a.bp.sbp}/${a.bp.dbp}`).join(",")].join("|");
+}
+async function refreshEstimates() {
+  if (engine.state !== "ready" || !engine.model || !profileComplete()) return;
+  const anc = anchors(), key = estKey(anc), dm = demo();
+  const todo = app.reads.filter(r => isGood(r) && (!r.est || r.est.key !== key));
+  for (let i = 0; i < todo.length; i += 20) {
+    if (todo.length > 20) setEngine(`Updating estimates ${i}/${todo.length}…`);
+    await tick();
+    const chunk = todo.slice(i, i + 20);
+    const out = engine.predict(chunk.map(r => ({ uid: r.uid, t: m2000(r.t_s), feats: r.an.feats, template: r.an.template })), dm, anc);
+    for (const o of out) { const r = byUid(o.uid); if (!r) continue; r.est = { ...o, key }; await DB.put("reads", r); }
+  }
+}
+function bpOf(r) {
+  const e = r && r.est; if (!e) return null;
+  const c = e.calibrated, v = c || e.calfree;
+  if (!v || !fin(v.sbp[0])) return null;
+  return { sbp: v.sbp[0], dbp: v.dbp[0], map: v.map[0], pm_s: v.sbp[1], pm_d: v.dbp[1],
+    kind: c ? "calibrated" : "calfree", n_cal: e.n_cal, unfamiliar: e.unfamiliar, method: e.method };
+}
+function statusOf(r) {
+  if (r.clip.reason && r.clip.reason !== 0) return { sev: SEVERITY(r.clip.reason), text: r.clip.reason_text };
+  if (!r.an) return { sev: "wait", text: engine.state === "error" ? "Not analysed: the analysis could not load." : "Waiting for the analysis…" };
+  if (!r.an.ok) return { sev: "warn", text: r.an.reason_text || "Did not pass the quality check." };
+  return { sev: "good", text: "Good reading." };
+}
+const TAG_TEXT = { good: "good", warn: "check", bad: "unusable", wait: "…" };
+
+// ================================================================ ingest --
+async function ingestBlob(blob) {
+  let h;
+  try { h = decodeBlob(blob); } catch (e) { log("bad reading: " + e.message + " — the clip will resend it"); return null; }
+  await cmd(CMD.ack, ["u32", h.id]);
+  if (app.reads.some(r => r.id === h.id && Math.abs(r.t_s - h.started_at) < 300)) return null;
+  const rec = newRecord(h, app.fw);
+  rec.raw = { red: h.red, ir: h.ir };
+  app.reads.unshift(rec); sortReads();
+  await DB.put("reads", rec);
+  log(`reading #${h.id}: ${h.reason_text}`);
+  renderAll();
+  enqueue(processAll);
+  return rec.uid;
+}
+
+// =========================================================== calibration --
+async function saveCuff(rec, sbp, dbp, cond) {
+  const rev = ((rec.cuff && rec.cuff.rev) || 0) + 1;
+  rec.cuff = { sbp, dbp, cond: cond || "", at: nowS(), rev };
+  await DB.put("reads", rec);
+  for (const s of app.shares.filter(s => s.kind === "cuff" && s.uids[0] === rec.uid && s.status === "pending")) {
+    s.status = "replaced"; await DB.put("shares", s); }
+  await addShare({ sid: `cuff:${rec.uid}:${rev}`, kind: "cuff", uids: [rec.uid], rev, status: "pending", created: nowS() });
+  renderAll();
+  await enqueue(async () => { await applyRetention(); await refreshEstimates(); renderAll(); });
+  autoShare();
+}
+async function removeCuff(rec) {
+  rec.cuff = null; await DB.put("reads", rec);
+  for (const s of app.shares.filter(s => s.kind === "cuff" && s.uids[0] === rec.uid && s.status === "pending")) {
+    s.status = "withdrawn"; await DB.put("shares", s); }
+  await enqueue(async () => { await applyRetention(); await refreshEstimates(); renderAll(); });
+}
+async function removeLaptopAnchor(uid) {
+  await kvSet("laptop_anchors", (app.kv.laptop_anchors || []).filter(a => a.uid !== uid));
+  await enqueue(async () => { await refreshEstimates(); renderAll(); });
+}
+async function importLaptopCal() {
+  const d = await (await laptopFetch("/api/personal")).json();
+  if (d.format !== "ppg-personal/1") throw new Error("the laptop's ppg_personal.json is not a calibration file");
+  await engine.whenReady();
+  if (d.feature_version !== engine.ver.feature_version || d.signal_path !== engine.ver.signal_path)
+    throw new Error("that calibration was made with older code. On the laptop run: py -3 ppg_calib.py personalize ind_data_train --save, then import again.");
+  const list = (d.anchors || []).filter(a => a.bp && fin(a.bp.sbp) && fin(a.bp.dbp)).map(a => ({
+    uid: "laptop:" + a.id, id: a.id, t: a.t, bp: { sbp: a.bp.sbp, dbp: a.bp.dbp }, feats: a.feats, template: a.template,
+    recorded_at: a.recorded_at || "", site: a.site || "", imported: nowS() }));
+  await kvSet("laptop_anchors", list);
+  await enqueue(async () => { await refreshEstimates(); renderAll(); });
+  return list.length;
+}
+
+// ================================================================ sharing --
+async function addShare(s) { app.shares.push(s); await DB.put("shares", s); }
+const pendingShares = () => app.shares.filter(s => s.status === "pending");
+const pendingCount = () => pendingShares().reduce((n, s) => n + s.uids.length, 0);
+
+// Each finished day: three readings in a row (consecutive clip reading
+// numbers, all good), picked at random once the day is over. A day without
+// such a run is looked at again later: readings the clip kept while the phone
+// was away can still arrive. Once picked, a day's set does not change.
+async function pickDailySets() {
+  const today = dayKey(nowS()), days = {};
+  for (const r of app.reads) { const k = dayKey(r.t_s); if (k < today) (days[k] = days[k] || []).push(r); }
+  for (const [k, list] of Object.entries(days)) {
+    if (app.shares.some(s => s.kind === "daily" && s.day === k)) continue;
+    if (list.some(r => !r.an && r.raw)) continue;                 // not analysed yet: decide later
+    const ok = new Map(list.filter(isGood).map(r => [r.id, r]));
+    const starts = [...ok.keys()].filter(id => ok.has(id + 1) && ok.has(id + 2));
+    if (!starts.length) continue;
+    const s0 = starts[Math.floor(Math.random() * starts.length)];
+    await addShare({ sid: "daily:" + k, kind: "daily", day: k, uids: [0, 1, 2].map(i => ok.get(s0 + i).uid),
+      ids: [s0, s0 + 1, s0 + 2], status: "pending", created: nowS() });
+  }
+}
+function shareRecord(r, s) {
+  const b = bpOf(r);
+  return { uid: r.uid, kind: s.kind, rev: s.kind === "cuff" ? s.rev : 0, set_day: s.day || null,
+    recorded_at: localIso(r.t_s), clip_reading_id: r.id, fw: r.fw,
+    clip: { hr_bpm: r.clip.hr, pi_pct: r.clip.pi, drift_pct_min: r.clip.drift, check: r.clip.reason_text },
+    channel: r.an && r.an.channel, quality: r.an && r.an.quality, feats: r.an && r.an.feats, template: r.an && r.an.template,
+    estimate: b ? { sbp: b.sbp, dbp: b.dbp, map: b.map, kind: b.kind, pm80_sbp: b.pm_s, pm80_dbp: b.pm_d } : null,
+    cuff: r.cuff ? { sbp: r.cuff.sbp, dbp: r.cuff.dbp, cond: r.cuff.cond || "" } : null,
+    model: app.kv.model_meta ? { version: app.kv.model_meta.version, created: app.kv.model_meta.created } : null,
+    feature_version: r.an && r.an.fv, signal_path: r.an && r.an.sp };
+}
+async function sendShares(list) {
+  if (app.sending) return;
+  list = list.filter(s => s.status === "pending");
+  const recs = list.flatMap(s => s.uids.map(byUid).filter(isGood).map(r => shareRecord(r, s)));
+  if (!list.length) return;
+  app.sending = true;
+  try {
+    if (recs.length) {
+      const p = profile();
+      const res = await laptopFetch("/api/share", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: { name: p.name || "", age: num(p.age), sex: p.sex || null, height_cm: num(p.height_cm), weight_kg: num(p.weight_kg) },
+          records: recs }) }, 30000);
+      const j = await res.json();
+      log(`shared ${j.saved} reading(s) with the laptop` + (j.already_had ? ` (${j.already_had} it already had)` : ""));
+    }
+    for (const s of list) { s.status = "sent"; s.sent_at = nowS(); await DB.put("shares", s); }
+  } finally { app.sending = false; renderAll(); }
+}
+async function autoShare() {
+  if (!app.kv.auto_share || !lapBase() || !app.kv.laptop || !app.kv.laptop.code || !pendingShares().length) return;
+  try { await sendShares(pendingShares()); setLap("ok", "Shared automatically."); }
+  catch (e) { setLap(e.kind || "error", e.message); }
+}
+
+// ================================================================= laptop --
+class LapError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
+function lapBase() {
+  let u = ((app.kv.laptop || {}).url || "").trim(); if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+  try { const x = new URL(u); return x.origin; } catch { return null; }
+}
+async function laptopFetch(path, opt = {}, timeoutMs = 10000) {
+  const base = lapBase();
+  if (!base) throw new LapError("unset", "Enter the laptop address first.");
+  const host = new URL(base).hostname;
+  const init = { ...opt, mode: "cors", cache: "no-store",
+    headers: { ...(opt.headers || {}), "X-PPG-Code": ((app.kv.laptop || {}).code || "").trim() } };
+  if (!/^(localhost|127\.|\[::1\])/.test(host)) init.targetAddressSpace = "local";   // Chrome's local-network permission
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeoutMs); init.signal = ac.signal;
+  let r;
+  try { r = await fetch(base + path, init); }
+  catch (e) {
+    throw new LapError("unreachable", e.name === "AbortError" ? "The laptop did not answer in time."
+      : "Can't reach the laptop. Check that it is connected to this phone's hotspot, that ppg_cloud_server.py is running, " +
+        "and that the address matches what it printed. If Chrome asked about devices on your local network, allow it " +
+        "(or: ⋮ → Settings → Site settings → Local network access).");
+  } finally { clearTimeout(t); }
+  if (r.status === 401) throw new LapError("code", "Wrong pairing code — use the code the laptop server printed.");
+  if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch {} throw new LapError("http", m || `The laptop answered ${r.status}.`); }
+  return r;
+}
+function setLap(state, msg) { app.lap.state = state; app.lap.msg = msg || ""; renderShare(); }
+let lapRun = Promise.resolve();
+function lapCheck(manual) {            // one check at a time; a new request waits its turn
+  if (!lapBase()) return Promise.resolve();
+  lapRun = lapRun.then(() => lapCheckNow(manual));
+  return lapRun;
+}
+async function lapCheckNow(manual) {
+  if (!lapBase()) return;
+  app.lap.busy = true; renderShare();
+  try {
+    const hello = await (await laptopFetch("/api/hello")).json();
+    app.lap.hello = hello;
+    if (!hello.paired) throw new LapError("code", "Connected, but the pairing code is wrong — use the code the laptop server printed.");
+    setLap("ok", "Connected to the laptop.");
+    await checkModel(manual);
+    await autoShare();
+  } catch (e) { setLap(e.kind || "error", e.message); }
+  finally { app.lap.busy = false; renderAll(); }
+}
+
+// ================================================================== model --
+// The app asks before installing a newer model. If you never accept, the
+// newest one is installed by itself once the current model is 3 months old.
+async function checkModel(manual) {
+  const info = await (await laptopFetch("/api/model/info")).json();
+  app.lap.info = info;
+  const cur = app.kv.model_meta;
+  if (cur && info.version === cur.version) { app.modelOffer = null; return; }
+  if (engine.ver && info.feature_version !== engine.ver.feature_version) {
+    app.modelOffer = { ...info, incompatible: true }; return; }
+  if (cur && Date.now() - cur.installed_at >= MODEL_MAX_AGE_DAYS * DAY_MS) {
+    log("installed model is 3 months old: installing the laptop's newest one");
+    await downloadModel("automatic (3 months)");
+    return;
+  }
+  app.modelOffer = info;
+  if (manual) app.bannerHidden.model = false;
+}
+async function downloadModel(how) {
+  const r = await laptopFetch("/api/model", {}, 180000);
+  const version = r.headers.get("X-Model-Version");
+  const text = await r.text();
+  await installModel(text, { version: version || await sha12(new TextEncoder().encode(text)), source: "laptop", how });
+}
+async function installModel(text, meta) {
+  setEngine("Loading the new model…");
+  await engine.whenReady();
+  const info = engine.loadModel(text);                   // refuses a model made for other features
+  await DB.put("big", { k: "model", text });
+  await kvSet("model_meta", { version: meta.version, created: info.created, script: info.script,
+    installed_at: Date.now(), source: meta.source, how: meta.how || "" });
+  app.modelOffer = null;
+  log(`model ${meta.version} installed (${meta.how || meta.source})`);
+  await enqueue(async () => { await refreshEstimates(); renderAll(); });
+  setEngine();
+}
+
+// ================================================================== render --
+function renderAll() {
+  renderClip(); renderBanners(); renderLatest(); renderWave(); renderTrend(); renderRecent();
+  renderProfile(); renderCuff(); renderCal(); renderShare(); renderModel(); renderStorage(); renderBadge();
+}
+const STATE_TEXT = ["Clip asleep", "Settling — keep still", "Recording — keep still", "Processing", "Paused", "Sensor not found"];
+const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+function renderClip() {
+  const s = app.status, on = !!(app.device && app.device.gatt && app.device.gatt.connected);
+  const p = $("conn");
+  p.textContent = on ? (app.device.name || "connected") : app.device && app.wantConnected ? "reconnecting…" : "not connected";
+  p.className = "pill" + (on ? " on" : "");
+  for (const id of ["btnMeasure", "btnPause", "btnIdentify", "btnSchedule"]) $(id).disabled = !on;
+  $("btnConnect").hidden = on; $("btnDisconnect").hidden = !on;
+  if (!s) {
+    $("state").textContent = on ? "Connected" : "Not connected";
+    $("stateSub").textContent = on ? "Waiting for the clip's first status…" :
+      app.device && app.wantConnected ? "Reconnecting to the clip…" : "Switch the clip on, then tap Connect and pick PPG-BP-xxxx.";
+    $("sHr").textContent = $("sPi").textContent = $("sQ").textContent = "–";
+    return;
+  }
+  const t = (Date.now() - app.statusAt) / 1000, left = Math.max(0, s.next_s - t);
+  $("state").textContent = STATE_TEXT[s.state] || "State " + s.state;
+  $("stateSub").textContent =
+    s.state === 0 ? `Next reading in ${mmss(left)}` :
+    s.state === 1 ? `Letting the contact settle (${s.phase_s + Math.floor(t)} s)` :
+    s.state === 2 ? `${mmss(left)} left — keep the hand still while the board LED is lit` :
+    s.state === 4 ? "Readings are paused" :
+    s.state === 5 ? "Check the sensor wiring (VIN→3V3, GND, D9/D10)" : "";
+  $("sHr").textContent = s.hr ? s.hr : "–";
+  $("sPi").textContent = s.pi ? s.pi.toFixed(2) + " %" : "–";
+  $("sQ").textContent = s.queue;
+  $("btnPause").textContent = s.flags & 2 ? "Resume" : "Pause";
+}
+setInterval(() => { if (app.status) renderClip(); }, 1000);
+
+function renderBanners() {
+  const parts = [];
+  const n = pendingCount();
+  if (n && !app.kv.auto_share && !app.bannerHidden.share)
+    parts.push(`<div class="banner"><b>${n} reading${n > 1 ? "s are" : " is"} ready to share with your laptop.</b>
+      <div class="sub">Features only — the waveform stays on the phone.</div>
+      <div class="row"><button type="button" class="primary" data-b="share">Share now</button>
+      <button type="button" data-b="review">Review</button><button type="button" data-b="hideShare">Not now</button></div></div>`);
+  const o = app.modelOffer;
+  if (o && !o.incompatible && !app.bannerHidden.model && app.kv.model_declined !== o.version) {
+    const first = !app.kv.model_meta;
+    parts.push(`<div class="banner"><b>${first ? "Your laptop has a model" : "A newer model is on your laptop"}</b>
+      <div class="sub">Made ${o.created ? esc(fmtDateY(Date.parse(o.created) / 1000)) : "recently"}.
+      ${first ? "Blood pressure needs one." : "Download it now?"}</div>
+      <div class="row"><button type="button" class="primary" data-b="model">Download</button>
+      <button type="button" data-b="hideModel">Not now</button></div></div>`);
+  }
+  for (const id of ["bannersR", "bannersC"]) $(id).innerHTML = parts.join("");
+}
+function onBanner(e) {
+  const b = e.target.closest("button[data-b]"); if (!b) return;
+  const a = b.dataset.b;
+  if (a === "share") sendShares(pendingShares()).then(() => setLap("ok", "Shared.")).catch(err => { setLap(err.kind || "error", err.message); showTab("calibration"); });
+  if (a === "review") { showTab("calibration"); $("shareCard").scrollIntoView({ behavior: "smooth" }); }
+  if (a === "hideShare") { app.bannerHidden.share = true; renderBanners(); }
+  if (a === "model") { b.disabled = true; downloadModel("accepted").catch(err => { setLap(err.kind || "error", err.message); renderAll(); }); }
+  if (a === "hideModel") { app.bannerHidden.model = true; if (app.modelOffer) kvSet("model_declined", app.modelOffer.version); renderAll(); }
+}
+function renderBadge() {
+  const n = (app.kv.auto_share ? 0 : pendingCount()) +
+    (app.modelOffer && !app.modelOffer.incompatible && app.kv.model_declined !== app.modelOffer.version ? 1 : 0);
+  const b = $("badge"); b.hidden = !n; b.textContent = n;
+}
+
+function kindText(b) {
+  if (b.kind === "calibrated") return `calibrated with ${b.n_cal} cuff reading${b.n_cal > 1 ? "s" : ""}`;
+  return "uncalibrated estimate";
+}
+function renderLatest() {
+  const el = $("latest"), last = app.reads[0], good = lastGood();
+  if (!last) { el.innerHTML = `<p class="empty">No readings yet. One arrives every few minutes while the clip is on.</p>`; return; }
+  let h = "";
+  if (good) {
+    const b = bpOf(good);
+    h += `<div class="lhead"><div class="when">${esc(fmtWhen(good.t_s))} <span class="sub">· reading #${good.id}</span></div>
+      <span class="tag good">good</span></div>
+      <div class="bpgrid"><div class="bp"><div class="bpv">${b ? `${r0(b.sbp)}<span class="sl">/</span>${r0(b.dbp)}` : "–<span class=\"sl\">/</span>–"}</div>
+        <div class="bpu">mmHg${b ? " · " + kindText(b) : ""}</div></div>
+      <div class="hr"><div class="hrv">${r0(good.an.hr_bpm)}</div><div class="bpu">pulse, bpm</div></div></div>`;
+    if (b) {
+      h += `<div class="facts">±${r0(b.pm_s)}/${r0(b.pm_d)} mmHg (80 % range) · mean arterial <b>${r0(b.map)}</b></div>`;
+      if (b.unfamiliar >= 4) h += `<div class="verdict warn">Low confidence: ${b.unfamiliar} of this pulse's measurements are outside what the model was trained on.</div>`;
+      if (b.kind === "calfree") h += `<div class="verdict info">Not calibrated yet: the population model can be off by 10–20 mmHg for one person. Add a cuff reading on the Calibration tab.</div>`;
+    } else {
+      h += `<div class="verdict info">${!profileComplete() ? "Add your age, sex, height and weight on the Calibration tab to see blood pressure."
+        : !engine.model ? "Install the model (Calibration tab → Model) to see blood pressure."
+        : engine.state !== "ready" ? "Working out the blood pressure…" : "No estimate for this reading."}</div>`;
+    }
+  } else {
+    h += `<p class="empty">No good reading yet.</p>`;
+  }
+  if (last !== good) {
+    const st = statusOf(last);
+    h += `<div class="verdict ${st.sev === "wait" ? "info" : st.sev}">Latest reading, ${esc(fmtWhen(last.t_s))}${good ? " (not used)" : ""}: ${esc(st.text)}</div>`;
+  }
+  const acts = [];
+  if (good && good.raw) acts.push(`<button type="button" data-a="save" data-u="${good.uid}">Save file</button>`);
+  if (good) acts.push(`<button type="button" data-a="cuff">${good.cuff ? "Cuff: " + good.cuff.sbp + "/" + good.cuff.dbp : "Add cuff reading"}</button>`);
+  if (acts.length) h += `<div class="actions">${acts.join("")}</div>`;
+  el.innerHTML = h;
+}
+
+// ------------------------------------------------------------- canvases --
+function prep(cv) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return null;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  return { g, W, H };
+}
+function renderWave() {
+  const good = lastGood(), tr = good && good.an && good.an.trace;
+  $("pwTitle").textContent = tr ? `Reading #${good.id} · ${fmtWhen(good.t_s)}` :
+    good ? "The processed waveform of the last good reading appears here." : "The last good reading appears here.";
+  for (const b of $("pwSeg").children) b.setAttribute("aria-pressed", String(+b.dataset.s === app.pwStart));
+  const c = prep($("pwave")); const cb = prep($("beat"));
+  if (!c || !cb) return;
+  const { g, W, H } = c, ink2 = cssVar("--ink2"), grid = cssVar("--grid"), s1 = cssVar("--s1");
+  if (!tr) { $("pwInfo").textContent = ""; return; }
+  const fs = tr.fs, y = tr.y, i0 = Math.round(app.pwStart * fs), i1 = Math.min(y.length, Math.round((app.pwStart + 10) * fs));
+  const padB = 20, top = 6, h = H - padB - top;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = i0; i < i1; i++) { if (y[i] < lo) lo = y[i]; if (y[i] > hi) hi = y[i]; }
+  const span = (hi - lo) || 1, X = i => (i - i0) / (fs * 10) * W, Y = v => top + h * (1 - (v - lo) / span);
+  g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = ink2; g.font = "12px system-ui"; g.textBaseline = "alphabetic";
+  for (let s = 0; s <= 10; s += 2) {
+    const x = s / 10 * W; g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + h); g.stroke();
+    g.textAlign = s === 0 ? "left" : s === 10 ? "right" : "center"; g.fillText(`${app.pwStart + s} s`, x, H - 4);
+  }
+  g.strokeStyle = s1; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
+  for (let i = i0; i < i1; i++) { const px = X(i), py = Y(y[i]); i === i0 ? g.moveTo(px, py) : g.lineTo(px, py); }
+  g.stroke();
+  g.fillStyle = cssVar("--card"); g.strokeStyle = cssVar("--ink"); g.lineWidth = 1.5;
+  for (const t of tr.beats_s) {
+    if (t < app.pwStart || t >= app.pwStart + 10) continue;
+    const i = Math.round(t * fs); if (i < i0 || i >= i1) continue;
+    g.beginPath(); g.arc(X(i), Y(y[i]), 3.5, 0, 7); g.fill(); g.stroke();
+  }
+  // average beat
+  const t = good.an.template;
+  if (t && t.length) {
+    const { g: b, W: bw, H: bh } = cb;
+    let l2 = Infinity, h2 = -Infinity; for (const v of t) { if (v < l2) l2 = v; if (v > h2) h2 = v; }
+    const sp = (h2 - l2) || 1;
+    b.strokeStyle = grid; b.lineWidth = 1; b.strokeRect(0.5, 0.5, bw - 1, bh - 1);
+    b.strokeStyle = s1; b.lineWidth = 2; b.beginPath();
+    t.forEach((v, i) => { const px = 6 + (bw - 12) * i / (t.length - 1), py = 6 + (bh - 12) * (1 - (v - l2) / sp); i ? b.lineTo(px, py) : b.moveTo(px, py); });
+    b.stroke();
+  }
+  const q = good.an.quality || {};
+  $("pwInfo").innerHTML = `Band-pass 0.4–12 Hz: the signal the features are measured on. ` +
+    `<b>${tr.beats_s.length}</b> beats found${fin(q.consistency) ? `, beat-to-beat similarity <b>${q.consistency.toFixed(2)}</b>` : ""}. ` +
+    `Left: the average beat.`;
+}
+
+// ---------------------------------------------------------------- trend --
+const RANGES = { "1d": 1, "3d": 3, "1w": 7, "1m": 30 };
+function rangeBounds() {
+  const r = app.kv.range || { kind: "1d" }, now = nowS();
+  if (r.kind === "custom" && r.from && r.to) return [r.from, r.to];
+  return [now - (RANGES[r.kind] || 1) * 86400, now];
+}
+function niceStep(span, n) {
+  const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p;
+  return 10 * p;
+}
+function timeTicks(t0, t1, W) {
+  const span = t1 - t0, want = Math.max(3, Math.floor(W / 62));
+  const steps = [3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 1209600];
+  const step = steps.find(s => span / s <= want) || steps[steps.length - 1];
+  const d = new Date(t0 * 1000);
+  if (step < 86400) { d.setMinutes(0, 0, 0); const hh = step / 3600; d.setHours(Math.ceil((d.getHours() + (t0 * 1000 > d.getTime() ? 1e-9 : 0)) / hh) * hh); }
+  else { d.setHours(0, 0, 0, 0); if (d.getTime() < t0 * 1000) d.setDate(d.getDate() + 1); }
+  const out = [];
+  for (let k = 0; k < 60; k++) {
+    const x = new Date(d.getTime());
+    if (step < 86400) x.setHours(d.getHours() + k * step / 3600); else x.setDate(d.getDate() + k * step / 86400);
+    const t = x.getTime() / 1000; if (t > t1) break; if (t >= t0) out.push({ t, step });
+  }
+  return out;
+}
+function trendData() {
+  const [t0, t1] = rangeBounds();
+  const pts = app.reads.filter(r => r.t_s >= t0 && r.t_s <= t1 && bpOf(r)).map(r => ({ r, t: r.t_s, b: bpOf(r) })).sort((a, b) => a.t - b.t);
+  const cuffs = app.reads.filter(r => r.cuff && r.t_s >= t0 && r.t_s <= t1).map(r => ({ t: r.t_s, sbp: r.cuff.sbp, dbp: r.cuff.dbp, src: "clip" }));
+  for (const a of app.kv.laptop_anchors || []) { const t = fromM2000(a.t); if (t >= t0 && t <= t1) cuffs.push({ t, sbp: a.bp.sbp, dbp: a.bp.dbp, src: "laptop" }); }
+  return { t0, t1, pts, cuffs };
+}
+function renderTrend(hover) {
+  const r = app.kv.range || { kind: "1d" };
+  for (const b of $("rangeChips").children) b.setAttribute("aria-pressed", String(b.dataset.r === r.kind));
+  $("custom").hidden = r.kind !== "custom";
+  const { t0, t1, pts, cuffs } = trendData();
+  const c = prep($("trend"));
+  if (!hover) renderTrendText(pts, cuffs);
+  if (!c) return;
+  const { g, W, H } = c, ink = cssVar("--ink"), ink2 = cssVar("--ink2"), grid = cssVar("--grid"), card = cssVar("--card");
+  const col = { sbp: cssVar("--s1"), dbp: cssVar("--s2") };
+  const padL = 34, padR = 40, padT = 10, padB = 22, w = W - padL - padR, h = H - padT - padB;
+  if (!pts.length && !cuffs.length) {
+    g.fillStyle = ink2; g.font = "14px system-ui"; g.textAlign = "center";
+    g.fillText("No blood-pressure estimates in this period.", W / 2, H / 2); app.trendHit = null; return;
+  }
+  let lo = Infinity, hi = -Infinity;
+  for (const p of pts) { lo = Math.min(lo, p.b.dbp); hi = Math.max(hi, p.b.sbp); }
+  for (const q of cuffs) { lo = Math.min(lo, q.dbp); hi = Math.max(hi, q.sbp); }
+  const st = niceStep(Math.max(20, hi - lo), 4); lo = Math.floor((lo - 4) / st) * st; hi = Math.ceil((hi + 4) / st) * st;
+  const X = t => padL + (t - t0) / (t1 - t0) * w, Y = v => padT + h * (1 - (v - lo) / (hi - lo));
+  g.font = "12px system-ui"; g.lineWidth = 1;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let v = lo; v <= hi + 1e-6; v += st) {
+    g.strokeStyle = grid; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(padL + w, Y(v)); g.stroke();
+    g.fillStyle = ink2; g.fillText(String(Math.round(v)), padL - 6, Y(v));
+  }
+  g.textBaseline = "alphabetic";
+  const ticks = timeTicks(t0, t1, w);
+  ticks.forEach((tk, i) => {
+    const x = X(tk.t), d = new Date(tk.t * 1000), midnight = d.getHours() === 0 && d.getMinutes() === 0;
+    const lab = tk.step >= 86400 || midnight ? d.toLocaleDateString([], { day: "numeric", month: "short" }) : fmtTime(tk.t);
+    g.fillStyle = ink2; g.textAlign = "center";
+    if (x - g.measureText(lab).width / 2 < 0 || x + g.measureText(lab).width / 2 > W) return;
+    g.fillText(lab, x, H - 5);
+  });
+  const dense = pts.length > 80;
+  for (const key of ["dbp", "sbp"]) {
+    g.strokeStyle = col[key]; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
+    pts.forEach((p, i) => { const x = X(p.t), y = Y(p.b[key]);
+      if (i === 0 || p.t - pts[i - 1].t > 45 * 60) g.moveTo(x, y); else g.lineTo(x, y); });
+    g.stroke();
+    if (!dense) for (const p of pts) {
+      g.beginPath(); g.arc(X(p.t), Y(p.b[key]), 4, 0, 7);
+      if (p.b.kind === "calibrated") { g.fillStyle = col[key]; g.fill(); g.strokeStyle = card; g.lineWidth = 2; g.stroke(); }
+      else { g.fillStyle = card; g.fill(); g.strokeStyle = col[key]; g.lineWidth = 2; g.stroke(); }
+    }
+  }
+  for (const q of cuffs) for (const v of [q.sbp, q.dbp]) {
+    const x = X(q.t), y = Y(v); g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath();
+    g.fillStyle = card; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke();
+  }
+  // direct labels at the right end (text in text ink, the line beside it carries the colour)
+  if (pts.length) {
+    const last = pts[pts.length - 1];
+    let ys = Y(last.b.sbp), yd = Y(last.b.dbp); if (yd - ys < 16) { const m = (ys + yd) / 2; ys = m - 8; yd = m + 8; }
+    g.font = "600 12px system-ui"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = ink;
+    g.fillText(r0(last.b.sbp), padL + w + 6, ys); g.fillText(r0(last.b.dbp), padL + w + 6, yd);
+    g.textBaseline = "alphabetic";
+  }
+  app.trendHit = { pts, X, Y, padL, w, padT, h };
+  if (hover) {
+    const p = hover.p, x = X(p.t);
+    g.strokeStyle = ink2; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, padT); g.lineTo(x, padT + h); g.stroke(); g.setLineDash([]);
+    for (const key of ["sbp", "dbp"]) { g.beginPath(); g.arc(x, Y(p.b[key]), 6, 0, 7); g.fillStyle = col[key]; g.fill(); g.strokeStyle = card; g.lineWidth = 2; g.stroke(); }
+  }
+}
+function renderTrendText(pts, cuffs) {
+  if (!pts.length) { $("trendSum").textContent = cuffs.length ? `${cuffs.length} cuff reading${cuffs.length > 1 ? "s" : ""}, no estimates in this period.` : ""; $("trendTable").innerHTML = ""; return; }
+  const avg = k => pts.reduce((s, p) => s + p.b[k], 0) / pts.length;
+  const ncal = pts.filter(p => p.b.kind === "calibrated").length;
+  $("trendSum").innerHTML = `<b>${pts.length}</b> reading${pts.length > 1 ? "s" : ""} · average <b>${r0(avg("sbp"))}/${r0(avg("dbp"))}</b> mmHg` +
+    ` · range ${r0(Math.min(...pts.map(p => p.b.sbp)))}–${r0(Math.max(...pts.map(p => p.b.sbp)))} / ${r0(Math.min(...pts.map(p => p.b.dbp)))}–${r0(Math.max(...pts.map(p => p.b.dbp)))}` +
+    (ncal < pts.length ? ` · ${pts.length - ncal} uncalibrated` : "") + (cuffs.length ? ` · ${cuffs.length} cuff` : "");
+  const rows = pts.slice(-200).reverse().map(p => `<tr><td>${esc(fmtWhen(p.t))}</td><td>${r0(p.b.sbp)}/${r0(p.b.dbp)}</td>
+    <td>${r0(p.r.an.hr_bpm)}</td><td>${p.b.kind === "calibrated" ? "calibrated" : "uncalibrated"}${p.r.cuff ? ` · cuff ${p.r.cuff.sbp}/${p.r.cuff.dbp}` : ""}</td></tr>`);
+  $("trendTable").innerHTML = `<table><thead><tr><th>When</th><th>BP, mmHg</th><th>Pulse</th><th></th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+function trendPointer(e) {
+  const hit = app.trendHit; if (!hit || !hit.pts.length) return;
+  const rect = $("trend").getBoundingClientRect(), x = e.clientX - rect.left;
+  let best = null, bd = 1e9;
+  for (const p of hit.pts) { const d = Math.abs(hit.X(p.t) - x); if (d < bd) { bd = d; best = p; } }
+  const tip = $("tip");
+  if (!best || bd > 28) { tip.hidden = true; renderTrend(); return; }
+  renderTrend({ p: best });
+  const b = best.b;
+  tip.innerHTML = `${esc(fmtWhen(best.t))}<br><b>${r0(b.sbp)}/${r0(b.dbp)}</b> mmHg · pulse ${r0(best.r.an.hr_bpm)}<br>
+    <span class="sub">${b.kind === "calibrated" ? "calibrated" : "uncalibrated"}${best.r.cuff ? ` · cuff ${best.r.cuff.sbp}/${best.r.cuff.dbp}` : ""}</span>`;
+  tip.hidden = false;
+  const px = hit.X(best.t), tw = tip.offsetWidth, cw = rect.width;
+  tip.style.left = Math.max(0, Math.min(cw - tw, px - tw / 2)) + "px";
+  tip.style.top = Math.max(0, hit.Y(b.sbp) - tip.offsetHeight - 12) + "px";
+}
+
+// --------------------------------------------------------------- lists --
+function renderRecent() {
+  const el = $("recent");
+  if (!app.reads.length) { el.innerHTML = `<p class="empty">Nothing yet.</p>`; return; }
+  el.innerHTML = app.reads.slice(0, 15).map(r => {
+    const st = statusOf(r), b = st.sev === "good" ? bpOf(r) : null;
+    return `<div class="item"><div><div class="t">${esc(fmtWhen(r.t_s))} <span class="sub">#${r.id}</span></div>
+      <div class="m">${b ? `<b style="color:var(--ink)">${r0(b.sbp)}/${r0(b.dbp)}</b> mmHg · ` : ""}${st.sev === "good" ? `pulse ${r0(r.an.hr_bpm)} bpm` : esc(st.text)}
+      ${r.cuff ? ` · cuff ${r.cuff.sbp}/${r.cuff.dbp}` : ""}</div></div>
+      <span class="tag ${st.sev}">${TAG_TEXT[st.sev]}</span></div>`;
+  }).join("") + (app.reads.length > 15 ? `<p class="sub" style="margin:8px 0 0">${app.reads.length - 15} older readings are in the chart above.</p>` : "");
+}
+function renderProfile() {
+  if (document.activeElement && $("profileForm").contains(document.activeElement)) return;
+  const p = profile();
+  $("pName").value = p.name || ""; $("pAge").value = p.age ?? ""; $("pSex").value = p.sex || "";
+  $("pHeight").value = p.height_cm ?? ""; $("pWeight").value = p.weight_kg ?? "";
+}
+function renderCuff() {
+  const el = $("cuffCard"), good = lastGood();
+  if (document.activeElement && el.contains(document.activeElement)) return;
+  if (!good) { el.innerHTML = `<p class="empty">A cuff reading is entered against the latest good clip reading. There isn't one yet.</p>`; return; }
+  const age = (nowS() - good.t_s) / 60, b = bpOf(good);
+  el.innerHTML = `<div class="lhead"><div><div class="when">Latest good reading: ${esc(fmtWhen(good.t_s))}</div>
+      <div class="sub">#${good.id}${b ? ` · estimate ${r0(b.sbp)}/${r0(b.dbp)} (${b.kind === "calibrated" ? "calibrated" : "uncalibrated"})` : ""}</div></div></div>
+    ${age > 15 ? `<div class="verdict warn">This reading is ${age < 120 ? Math.round(age) + " minutes" : Math.round(age / 60) + " hours"} old. For a useful calibration, take the cuff reading during the next clip reading and enter it then.</div>` : ""}
+    ${good.cuff ? `<div class="verdict good">Saved: ${good.cuff.sbp}/${good.cuff.dbp} mmHg${good.cuff.cond ? " · " + esc(good.cuff.cond) : ""}. Edit it in the list below.</div>` : `
+    <div class="grid2" style="margin-top:12px">
+      <label>Systolic<input id="cSbp" type="number" min="60" max="260" inputmode="numeric"></label>
+      <label>Diastolic<input id="cDbp" type="number" min="30" max="160" inputmode="numeric"></label>
+      <label class="wide">Note (optional)<input id="cCond" maxlength="60" placeholder="e.g. at rest, after stairs"></label>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:center"><button id="btnCuff" type="button" class="primary" style="flex:0 1 auto">Save cuff reading</button>
+      <span id="cuffMsg" class="sub"></span></div>`}
+    <p class="sub" style="margin:10px 0 0">Cuff on the other arm, at heart level, during the clip's 30 s or right after it.
+      Readings at different blood pressures (rest, after activity) calibrate better than several at the same one.</p>`;
+  const btn = $("btnCuff");
+  if (btn) btn.onclick = async () => {
+    const s = num($("cSbp").value), d = num($("cDbp").value);
+    if (!(s && d && s > d && s >= 60 && s <= 260 && d >= 30 && d <= 160)) { $("cuffMsg").textContent = "Enter systolic and diastolic (systolic is the higher one)."; return; }
+    btn.disabled = true; await saveCuff(good, Math.round(s), Math.round(d), $("cCond").value.trim());
+  };
+}
+function renderCal() {
+  const items = [];
+  for (const r of app.reads.filter(r => r.cuff)) {
+    const b = isGood(r) ? bpOf(r) : null;
+    items.push({ t: r.t_s, html: `<div class="item"><div><div class="t">${esc(fmtWhen(r.t_s))} <span class="sub">· clip #${r.id}</span></div>
+      <div class="m">cuff <b style="color:var(--ink)">${r.cuff.sbp}/${r.cuff.dbp}</b>${r.cuff.cond ? " · " + esc(r.cuff.cond) : ""}
+      ${b && b.kind === "calibrated" ? ` · the other readings predict ${r0(b.sbp)}/${r0(b.dbp)}` : ""}
+      ${!isGood(r) && r.an ? " · <span style='color:var(--warn)'>not used: the clip reading did not pass the quality check</span>" : ""}</div></div>
+      <span></span><div class="acts"><button class="small" type="button" data-c="edit" data-u="${r.uid}">Edit</button>
+      <button class="small danger" type="button" data-c="del" data-u="${r.uid}">Remove</button>
+      ${r.raw ? `<button class="small" type="button" data-a="save" data-u="${r.uid}">Save file</button>` : ""}</div></div>` });
+  }
+  for (const a of app.kv.laptop_anchors || []) {
+    const t = fromM2000(a.t);
+    items.push({ t, html: `<div class="item"><div><div class="t">${esc(fmtWhen(t))} <span class="sub">· from laptop</span></div>
+      <div class="m">cuff <b style="color:var(--ink)">${r0(a.bp.sbp)}/${r0(a.bp.dbp)}</b> · ${esc(a.id)}</div></div><span></span>
+      <div class="acts"><button class="small danger" type="button" data-c="dellap" data-u="${esc(a.uid)}">Remove</button></div></div>` });
+  }
+  items.sort((a, b) => b.t - a.t);
+  $("calList").innerHTML = items.length ? items.map(i => i.html).join("") :
+    `<p class="empty">No calibration yet. Each cuff reading you enter above is listed here and used to calibrate every estimate.</p>`;
+}
+function renderShare() {
+  const L = app.kv.laptop || {};
+  if (document.activeElement !== $("lapUrl")) $("lapUrl").value = L.url || "";
+  if (document.activeElement !== $("lapCode")) $("lapCode").value = L.code || "";
+  $("autoShare").checked = !!app.kv.auto_share;
+  const st = $("lapStatus");
+  st.hidden = !app.lap.msg; st.textContent = app.lap.msg;
+  st.className = "verdict " + (app.lap.state === "ok" ? "good" : app.lap.state === "unset" ? "info" : "warn");
+  $("btnLap").textContent = app.lap.busy ? "Connecting…" : "Connect";
+  const pend = pendingShares();
+  let h = "";
+  if (pend.length) {
+    h += `<div class="sub" style="font-weight:600;color:var(--ink)">Waiting to be shared</div>`;
+    h += pend.map(s => {
+      const recs = s.uids.map(byUid).filter(Boolean);
+      const what = s.kind === "daily"
+        ? `${esc(dayLabel(s.day))} · 3 readings in a row (#${s.ids ? s.ids.join(", #") : ""})`
+        : `Cuff ${recs[0] && recs[0].cuff ? recs[0].cuff.sbp + "/" + recs[0].cuff.dbp : ""} for the reading of ${recs[0] ? esc(fmtWhen(recs[0].t_s)) : "?"}`;
+      const est = recs.map(r => { const b = bpOf(r); return b ? `${r0(b.sbp)}/${r0(b.dbp)}` : "–"; }).join(", ");
+      return `<div class="item"><div><div class="t" style="font-weight:500">${what}</div>
+        <div class="m">${s.kind === "daily" ? "picked at random · " : ""}estimates ${est}</div></div><span></span>
+        <div class="acts"><button class="small" type="button" data-s="skip" data-id="${esc(s.sid)}">Don't share</button></div></div>`;
+    }).join("");
+    h += `<div class="row" style="margin-top:10px"><button id="btnSend" type="button" class="primary" ${app.sending ? "disabled" : ""}>
+      ${app.sending ? "Sending…" : `Share ${pendingCount()} reading${pendingCount() > 1 ? "s" : ""} now`}</button></div>`;
+  } else {
+    h += `<p class="empty">Nothing waiting. ${app.kv.auto_share ? "New readings are shared as they become ready." : "You'll be asked when there is something to share."}</p>`;
+  }
+  $("pending").innerHTML = h;
+  const btn = $("btnSend");
+  if (btn) btn.onclick = () => sendShares(pendingShares()).then(() => setLap("ok", "Shared.")).catch(e => setLap(e.kind || "error", e.message));
+  const sent = app.shares.filter(s => s.status === "sent").sort((a, b) => b.sent_at - a.sent_at).slice(0, 6);
+  $("history").innerHTML = sent.length ? `<details style="margin-top:12px"><summary>Shared so far (${app.shares.filter(s => s.status === "sent").reduce((n, s) => n + s.uids.length, 0)} readings)</summary>` +
+    sent.map(s => `<div class="m" style="padding:4px 0">${esc(fmtWhen(s.sent_at))} · ${s.kind === "daily" ? "3 readings from " + esc(dayLabel(s.day)) : "cuff reading"}</div>`).join("") + `</details>` : "";
+}
+function renderModel() {
+  const el = $("modelCard"), m = app.kv.model_meta, o = app.modelOffer;
+  let h = "";
+  if (m) {
+    const due = m.installed_at + MODEL_MAX_AGE_DAYS * DAY_MS;
+    h += `<dl class="kv"><dt>Installed</dt><dd>made ${m.created ? esc(fmtDateY(Date.parse(m.created) / 1000)) : "?"} · version ${esc(m.version)}</dd>
+      <dt>Since</dt><dd>${esc(fmtDateY(m.installed_at / 1000))}${m.how ? " (" + esc(m.how) + ")" : ""}</dd>
+      <dt>Status</dt><dd>${engine.model ? "loaded" : engine.state === "ready" ? "could not be loaded" : "loads with the analysis"}</dd></dl>`;
+    if (o && o.incompatible) h += `<div class="verdict warn">The laptop's model (made ${esc(o.created || "?")}) needs newer app files: upload the new ppg_model.py, ppg_calib.py and phone_bridge.py next to index.html.</div>`;
+    else if (o) h += `<div class="verdict info">A newer model is on your laptop (made ${o.created ? esc(fmtDateY(Date.parse(o.created) / 1000)) : "?"}).
+      ${app.kv.model_declined === o.version ? "You chose not to download it yet." : ""}
+      If you don't download it, it is installed by itself on ${esc(fmtDateY(Math.max(due, Date.now()) / 1000))}, when the current one is 3 months old.
+      <div class="row" style="margin-top:8px"><button type="button" class="primary" data-m="dl" style="flex:0 1 auto">Download now</button></div></div>`;
+    else h += `<p class="sub" style="margin:10px 0 0">The app asks before installing a newer model from your laptop. If you don't accept,
+      the newest one is installed by itself 3 months after this one: ${esc(fmtDateY(due / 1000))}.</p>`;
+  } else {
+    h += `<p style="margin:0">No model on this phone yet. Blood pressure needs one.</p>`;
+    if (o && !o.incompatible) h += `<div class="row" style="margin-top:10px"><button type="button" class="primary" data-m="dl">Download from laptop</button></div>`;
+    else h += `<p class="sub">Connect to your laptop above, or load <code>ppg_bp_model.json</code> from a file.</p>`;
+  }
+  h += `<div class="row" style="margin-top:12px"><button type="button" data-m="check">Check laptop</button>
+    <button type="button" data-m="file">Load from file</button></div><input id="modelFile" type="file" accept=".json,application/json" hidden>`;
+  el.innerHTML = h;
+  $("modelFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const buf = await f.arrayBuffer(); await installModel(new TextDecoder().decode(buf), { version: await sha12(buf), source: "file", how: "from a file" }); setLap(app.lap.state, "Model installed from the file."); }
+    catch (err) { setLap("error", "That file could not be used as a model: " + (err.message || err)); setEngine(); }
+  };
+}
+function renderStorage() {
+  const n = app.reads.length, w = app.reads.filter(r => r.raw).length, g = app.reads.filter(isGood).length;
+  $("storage").textContent = n ? `${n} readings stored (${g} good): their results and features. The recorded waveform is kept for ${w}: ` +
+    `the last good reading, the latest one and your cuff readings.` : "No readings stored.";
+}
+
+// =============================================================== bluetooth --
+function write(bytes) {
+  app.writes = app.writes.then(() => {
+    const c = app.chars[CONTROL]; if (!c) return;
+    return (c.writeValueWithResponse ? c.writeValueWithResponse(bytes) : c.writeValue(bytes));
+  }).catch(e => log("write failed: " + e.message));
+  return app.writes;
+}
+function cmd(op, ...fields) {
+  const size = 1 + fields.reduce((s, [t]) => s + ({ u8: 1, u16: 2, u32: 4 })[t], 0);
+  const b = new Uint8Array(size), dv = new DataView(b.buffer); b[0] = op; let o = 1;
+  for (const [t, v] of fields) { if (t === "u8") dv.setUint8(o, v); if (t === "u16") dv.setUint16(o, v, true);
+    if (t === "u32") dv.setUint32(o, v >>> 0, true); o += ({ u8: 1, u16: 2, u32: 4 })[t]; }
+  return write(b);
+}
+async function connect() {
+  if (!("bluetooth" in navigator)) return;
+  try {
+    app.device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE] }, { namePrefix: "PPG-BP" }], optionalServices: [SERVICE] });
+    app.device.addEventListener("gattserverdisconnected", onDisconnected);
+    app.wantConnected = true;
+    await openLink();
+  } catch (e) { if (e.name !== "NotFoundError") log("connect: " + e.message); renderClip(); }
+}
+async function openLink() {
+  renderClip();
+  const server = await app.device.gatt.connect();
+  const svc = await server.getPrimaryService(SERVICE);
+  for (const u of [STATUS, DATA, CONTROL, INFO]) app.chars[u] = await svc.getCharacteristic(u);
+  try { const info = JSON.parse(new TextDecoder().decode(await app.chars[INFO].readValue()));
+    app.fw = info.fw || ""; $("info").textContent = JSON.stringify(info, null, 1);
+    if (info.schedule) { $("inSleep").value = info.schedule.sleep_s; $("inSettle").value = info.schedule.settle_min_s;
+      $("inRead").value = info.schedule.read_s; $("inRead").max = info.read_max_s || 30; }
+  } catch (e) { log("info: " + e.message); }
+  app.chars[STATUS].addEventListener("characteristicvaluechanged", e => onStatus(e.target.value));
+  app.chars[DATA].addEventListener("characteristicvaluechanged", e => onData(e.target.value));
+  await app.chars[STATUS].startNotifications();
+  await app.chars[DATA].startNotifications();
+  await cmd(CMD.time, ["u32", Math.floor(Date.now() / 1000)]);
+  try { onStatus(await app.chars[STATUS].readValue()); } catch (e) {}
+  app.retry = 0; app.reasm.reset();
+  log("connected to " + (app.device.name || "clip")); renderClip();
+}
+function onDisconnected() {
+  app.chars = {}; app.status = null; log("disconnected"); renderClip();
+  if (!app.wantConnected) return;
+  const wait = Math.min(30, 2 ** app.retry++);
+  log(`reconnecting in ${wait} s`);
+  setTimeout(() => { if (app.wantConnected && !app.device.gatt.connected) openLink().catch(e => { log("reconnect: " + e.message); onDisconnected(); }); }, wait * 1000);
+}
+function disconnect() { app.wantConnected = false; if (app.device && app.device.gatt.connected) app.device.gatt.disconnect(); renderClip(); }
+function onStatus(dv) { const s = decodeStatus(dv); if (!s) return; app.status = s; app.statusAt = Date.now(); renderClip(); }
+async function onData(dv) {
+  const blob = app.reasm.feed(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));
+  if (blob) await ingestBlob(blob);
+}
+
+// ================================================================== files --
+function toCsv(r) {
+  const c = r.clip, fs = c.fs_out, L = ["# ppg_phone.html capture", `# recorded_at: ${localIso(r.t_s)}`,
+    "# site: finger", "# emitter: red+ir (dual)"];
+  if (r.cuff) L.push(`# cuff_sbp_mmhg: ${r.cuff.sbp}`, `# cuff_dbp_mmhg: ${r.cuff.dbp}`);
+  L.push(`# notes: ${r.cuff && r.cuff.cond ? r.cuff.cond.replace(/[\r\n]/g, " ") : ""}`, "# nominal_fs_hz: 100.0", `# measured_fs_hz: ${fs.toFixed(4)}`,
+    `# duration_s: ${(c.n / fs).toFixed(2)}`, `# samples: ${c.n}`, `# sensor_fs_hz: ${c.fs_raw.toFixed(3)}`,
+    "# decimation: 4 (on the clip)", `# settle_discarded_s: ${c.settle_s}`, `# device_reading_id: ${r.id}`,
+    `# device_flags: ${c.flags} (${(c.flag_names || []).join(",") || "none"})`, `# device_reason: ${c.reason_text}`,
+    `# device_clipped: ${c.clipped_ir}`, `# device_drift_pct_per_min: ${(+c.drift).toFixed(3)}`,
+    `# device_hr_bpm: ${(+c.hr).toFixed(1)}`, `# device_pi_pct: ${(+c.pi).toFixed(3)}`,
+    `# led_red_code: ${c.led_red}`, `# led_ir_code: ${c.led_ir}`, "# adc_full_scale: 262143",
+    `# board_fw: ${r.fw || ""}`, "# recorder: BLE v1", "sample,t_s,red,ir");
+  for (let i = 0; i < c.n; i++) L.push(`${i},${(i / fs).toFixed(5)},${r.raw.red[i].toFixed(3)},${r.raw.ir[i].toFixed(3)}`);
+  return L.join("\n") + "\n";
+}
+function saveFile(r) {
+  if (!r || !r.raw) return;
+  const d = new Date(r.t_s * 1000), stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([toCsv(r)], { type: "text/csv" }));
+  a.download = `ble_finger_${stamp}_r${r.id}.csv`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function editCuffDialog(r) {
+  const dlg = $("cuffDlg"); $("dSbp").value = r.cuff ? r.cuff.sbp : ""; $("dDbp").value = r.cuff ? r.cuff.dbp : ""; $("dCond").value = r.cuff ? r.cuff.cond || "" : "";
+  $("cuffDlgTitle").textContent = `Cuff reading for ${fmtWhen(r.t_s)}`;
+  dlg.onclose = async () => {
+    if (dlg.returnValue !== "ok") return;
+    const s = num($("dSbp").value), d = num($("dDbp").value);
+    if (s && d && s > d) await saveCuff(r, Math.round(s), Math.round(d), $("dCond").value.trim());
+  };
+  dlg.showModal();
+}
+
+// ================================================================== tabs --
+function showTab(t) {
+  app.tab = t;
+  $("tab-readings").hidden = t !== "readings"; $("tab-calibration").hidden = t !== "calibration";
+  $("tabBtnR").setAttribute("aria-selected", String(t === "readings")); $("tabBtnC").setAttribute("aria-selected", String(t === "calibration"));
+  if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t);
+  window.scrollTo(0, 0);
+  if (t === "readings") { renderWave(); renderTrend(); }
+}
+
+// ================================================================= wiring --
+$("conn").onclick = () => { if (!(app.device && app.device.gatt.connected)) connect(); };
+$("btnConnect").onclick = connect;
+$("btnDisconnect").onclick = disconnect;
+$("btnMeasure").onclick = () => cmd(CMD.measure);
+$("btnPause").onclick = () => cmd(app.status && app.status.flags & 2 ? CMD.resume : CMD.pause);
+$("btnIdentify").onclick = () => cmd(CMD.identify);
+$("btnSchedule").onclick = () => {
+  const sleep = Math.max(10, Math.min(3600, +$("inSleep").value | 0)), settle = Math.max(0, Math.min(120, +$("inSettle").value | 0));
+  const read = Math.max(30, Math.min(+$("inRead").max || 30, +$("inRead").value | 0));
+  cmd(CMD.schedule, ["u16", sleep], ["u8", settle], ["u8", Math.min(180, Math.max(settle + 45, 60))], ["u8", read]);
+  log(`schedule: sleep ${sleep} s, settle ${settle} s, read ${read} s`);
+};
+for (const b of document.querySelectorAll("nav.tabbar button")) b.onclick = () => showTab(b.dataset.tab);
+$("bannersR").onclick = onBanner; $("bannersC").onclick = onBanner;
+$("pwSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; app.pwStart = +b.dataset.s; renderWave(); };
+$("rangeChips").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.r === "custom") {
+    const cur = app.kv.range && app.kv.range.kind === "custom" ? app.kv.range : { from: nowS() - 7 * 86400, to: nowS() };
+    $("cFrom").value = localIso(cur.from).slice(0, 16); $("cTo").value = localIso(cur.to).slice(0, 16);
+    await kvSet("range", { kind: "custom", from: cur.from, to: cur.to });
+  } else await kvSet("range", { kind: b.dataset.r });
+  $("tip").hidden = true; renderTrend();
+};
+$("cApply").onclick = async () => {
+  const f = Date.parse($("cFrom").value) / 1000, t = Date.parse($("cTo").value) / 1000;
+  if (!(f < t)) { $("trendSum").textContent = "Pick a start before the end."; return; }
+  await kvSet("range", { kind: "custom", from: f, to: t }); renderTrend();
+};
+$("trend").addEventListener("pointermove", trendPointer);
+$("trend").addEventListener("pointerdown", trendPointer);
+$("trend").addEventListener("pointerleave", () => { $("tip").hidden = true; renderTrend(); });
+$("latest").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.a === "save") saveFile(byUid(b.dataset.u));
+  if (b.dataset.a === "cuff") { showTab("calibration"); $("cuffCard").scrollIntoView(); } };
+$("calList").onclick = async e => { const b = e.target.closest("button"); if (!b) return;
+  const r = byUid(b.dataset.u);
+  if (b.dataset.c === "edit" && r) editCuffDialog(r);
+  if (b.dataset.c === "del" && r && confirm(`Remove the cuff reading ${r.cuff.sbp}/${r.cuff.dbp}? Estimates will be recalculated without it.`)) await removeCuff(r);
+  if (b.dataset.c === "dellap" && confirm("Remove this imported calibration reading?")) await removeLaptopAnchor(b.dataset.u);
+  if (b.dataset.a === "save") saveFile(r); };
+$("btnImport").onclick = async () => {
+  const b = $("btnImport"); b.disabled = true; b.textContent = "Importing…";
+  try { const n = await importLaptopCal(); setLap("ok", `Imported ${n} cuff reading${n === 1 ? "" : "s"} from the laptop.`); }
+  catch (e) { setLap(e.kind || "error", e.message); }
+  finally { b.disabled = false; b.textContent = "Import from laptop"; renderAll(); }
+};
+$("profileForm").onsubmit = async e => {
+  e.preventDefault();
+  const p = { name: $("pName").value.trim(), age: num($("pAge").value), sex: $("pSex").value || null,
+    height_cm: num($("pHeight").value), weight_kg: num($("pWeight").value) };
+  document.activeElement && document.activeElement.blur();
+  await kvSet("profile", p);
+  $("profMsg").textContent = profileComplete() ? "Saved." : "Saved. Fill in all four numbers to see blood pressure.";
+  await enqueue(async () => { await refreshEstimates(); renderAll(); });
+};
+$("btnLap").onclick = async () => {
+  await kvSet("laptop", { url: $("lapUrl").value.trim(), code: $("lapCode").value.trim() });
+  if (!lapBase()) { setLap("unset", "Enter the address the laptop server printed, e.g. http://192.168.43.20:8765"); return; }
+  setLap("info", "Connecting…"); await lapCheck(true);
+};
+$("autoShare").onchange = async e => {
+  await kvSet("auto_share", e.target.checked);
+  if (e.target.checked) autoShare(); renderAll();
+};
+$("pending").onclick = async e => { const b = e.target.closest("button[data-s]"); if (!b) return;
+  const s = app.shares.find(x => x.sid === b.dataset.id); if (!s) return;
+  s.status = "declined"; s.declined_at = nowS(); await DB.put("shares", s); renderAll(); };
+$("modelCard").onclick = async e => { const b = e.target.closest("button[data-m]"); if (!b) return;
+  if (b.dataset.m === "file") $("modelFile").click();
+  if (b.dataset.m === "check") { if (!lapBase()) { setLap("unset", "Enter the laptop's address first."); return; } await lapCheck(true); }
+  if (b.dataset.m === "dl") { b.disabled = true; try { await downloadModel("accepted"); setLap("ok", "Model installed."); } catch (err) { setLap(err.kind || "error", err.message); } renderAll(); } };
+$("btnDeleteAll").onclick = async () => {
+  if (!confirm("Delete every reading and cuff value stored on this phone? Your details, the model and the laptop settings are kept.")) return;
+  app.reads = []; app.shares = []; await DB.clear("reads"); await DB.clear("shares"); renderAll(); };
+window.addEventListener("resize", () => { renderWave(); renderTrend(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { pickDailySets().then(renderAll); lapCheck(false); } });
+setInterval(() => { pickDailySets().then(() => { renderBanners(); renderBadge(); }); }, 60e3);
+setInterval(() => lapCheck(false), 15 * 60e3);
+
+(async () => {
+  if (!("bluetooth" in navigator)) {
+    const n = $("noble"); n.hidden = false; $("btnConnect").disabled = true;
+    n.innerHTML = window.isSecureContext
+      ? "This browser cannot use Bluetooth. Open this page in <b>Chrome on Android</b> (or Chrome/Edge on a computer). On an iPhone, use the <b>Bluefy</b> browser."
+      : "Bluetooth needs a secure page: open it over <b>https://</b> (GitHub Pages) or from <b>http://localhost</b>.";
+  }
+  try {
+    await DB.open();
+    app.reads = (await DB.all("reads")) || []; sortReads();
+    for (const { k, v } of (await DB.all("kv")) || []) app.kv[k] = v;
+    app.shares = (await DB.all("shares")) || [];
+  } catch (e) { log("storage unavailable: " + e.message); }
+  showTab(location.hash === "#calibration" ? "calibration" : "readings");
+  renderAll();
+  engine.start();
+  if (lapBase()) lapCheck(false);
+})();
+window.__ppg = { app, engine, decodeBlob, decodeStatus, Reassembler, toCsv, crc32, ingestBlob, pickDailySets, anchors,
+  kvSet, DB, lapCheck, checkModel, sendShares, refreshEstimates, enqueue, renderAll, m2000, fromM2000, work: () => work };
+</script>
+</body>
+</html>
