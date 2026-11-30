@@ -81,9 +81,9 @@ struct CmdMsg { uint8_t len; uint8_t b[15]; };
 //  Settings (kept in flash)
 // ============================================================================
 struct Config {
-  uint16_t sleep_s = 120;
+  uint16_t sleep_s = 10;
   uint8_t warmup_s = 10;       // dropped at the start of every reading
-  uint8_t read_s = 20;         // kept and sent
+  uint8_t read_s = 30;         // kept and sent
 };
 Config cfg;
 Preferences prefs;
