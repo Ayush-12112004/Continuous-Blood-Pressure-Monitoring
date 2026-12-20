@@ -1,0 +1,23 @@
+# Laptop side: data download, training, the cloud server, the experiments notebook.
+# Install with:  py -3 -m pip install -r requirements.txt
+# (The phone runs the same core/ code in the browser through Pyodide: nothing to install there.)
+
+numpy
+scipy
+pandas
+scikit-learn
+matplotlib
+joblib
+notebook          # bp_model_experiments.ipynb
+
+vitaldb           # cloud/vitaldb_fetch.py and the notebook's download
+wfdb              # cloud/mimic_fetch.py (MIMIC-III from PhysioNet)
+requests          # cloud/mimic_fetch.py
+
+bleak             # phone/ppg_ble_receiver.py (Bluetooth on the laptop)
+pyserial          # bench/ppg_record_v2.py (wired recorder)
+
+# Optional, only for step 8 of the notebook (1D CNN check), CPU build:
+#   py -3 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Optional, only for phone/test/ (the app in a headless browser):
+#   py -3 -m pip install playwright && py -3 -m playwright install chromium
